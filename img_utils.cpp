@@ -1,5 +1,6 @@
 #include "img_utils.h"
 #include "FreeImage.h"
+#include "Ret.h"
 #include "debug.h"
 #include "mlMath.h"
 #include <omp.h>
@@ -461,10 +462,16 @@ float* img::pixel (const fipImage& _RGBAF, int x, int y)
 }
 
 
-void img::addAll(const std::vector<std::string>& seq, const std::string& destDir, float minClamp, float maxClamp)
+ml::Ret<> img::addAll(const std::vector<std::string>& seq, const std::string& destDir, float minClamp, float maxClamp, const std::function<void(int)>& onImgDone)
 {
     if (!files::isDir(destDir))
-        files::mkdir(destDir);
+    {
+        auto res = files::mkdir(destDir);
+        if (!res)
+            return ml::ret::fail<>("Could not create the directory " + destDir);
+    }
+
+    std::string errors;
     for (int i=0; i<seq.size(); i++) 
     {
         fipImage fip;
@@ -475,7 +482,10 @@ void img::addAll(const std::vector<std::string>& seq, const std::string& destDir
             if (fip.save(out.c_str()))
                 lg("image " << i << " doned.");
             else 
+            {
                 lg("Could not save image " << i);
+                errors += "Could not save image " + std::to_string(i) + "\n";
+            }
             continue;
         }
 
@@ -493,10 +503,21 @@ void img::addAll(const std::vector<std::string>& seq, const std::string& destDir
             res.convertTo24Bits();
         lg2("res bpp", res.getBitsPerPixel());
         if (res.save(out.c_str()))
+        {
             lg("image " << i << " doned.");
+            if (onImgDone)
+                onImgDone(i);
+        }
         else 
+        {
             lg("Could not save image " << i);
+            errors += "Could not save image " + std::to_string(i) + "\n";
+        }
     }
+
+    if (errors.empty())
+        return ml::ret::ok();
+    return ml::ret::fail<>(errors);
 }
 
 void img::rescale(fipImage& img, float width, float height )

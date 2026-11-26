@@ -16,6 +16,7 @@
 #include <string>
 #include <FreeImage.h>
 #include <FreeImagePlus.h>
+#include "./Ret.h"
 
 namespace img
 {
@@ -91,7 +92,7 @@ namespace img
     fipImage add(const fipImage &a, const fipImage &b, float minClamp=0.0, float maxClamp=1.0);
 
     // need to make it multithreaded !
-    void addAll(const std::vector<std::string>& seq, const std::string& destDir, float minClamp=0.0, float maxClamp=1.0);
+    ml::Ret<> addAll(const std::vector<std::string>& seq, const std::string& destDir, float minClamp=0.0, float maxClamp=1.0, const std::function<void(int)>& onImgDone=0);
 
     void rescale(fipImage& img, float width, float height = -1);
 
